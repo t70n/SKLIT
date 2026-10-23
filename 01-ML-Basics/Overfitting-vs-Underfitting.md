@@ -1,87 +1,35 @@
 # Overfitting vs Underfitting
 
-[Home](../README.md) / [Machine Learning Basics](README.md)
+| Situation | Training error | Test error | Typical cause | Remedy |
+| --- | --- | --- | --- | --- |
+| Underfitting | High | High | Model too simple, missing features, too much regularization | More flexible model, better features, less regularization |
+| Good fit | Low | Low, close to the training error | | Keep the model, confirm on held-out data |
+| Overfitting | Very low | High | Model too flexible, too few samples, noisy data | Regularization, simpler model, more data |
 
 ## Overfitting
 
-A model overfits when it fits the training data too closely and learns noise rather than the underlying pattern.
-
-Typical signs:
-
-- very low training error
-- much worse test error
-- model is too flexible
-
-### Causes
-
-- too few training samples
-- noise in the data
-- too complex model family
-- hyperparameters that are too permissive
+The model learns the noise of the training set instead of the general pattern. Example: a very deep decision tree that memorizes every training sample.
 
 ## Underfitting
 
-A model underfits when it is too simple to capture the structure of the data.
-
-Typical signs:
-
-- high training error
-- high test error
-- model is too rigid
-
-### Causes
-
-- model is too simple
-- important features are ignored
-- hyperparameters are too restrictive
-
-## Summary table
-
-| Situation | Training error | Test error | Gap between them | Typical remedy |
-| --- | --- | --- | --- | --- |
-| Underfitting | High | High | Small | Increase capacity, add or transform features, reduce regularization |
-| Good fit | Low | Low | Small | Keep, then confirm on held-out data |
-| Overfitting | Very low | High | Large | Regularize, simplify the model, add data, constrain hyperparameters |
+The model is too simple to capture the structure of the data. Example: a linear model on a strongly nonlinear relation, or a tree of depth 1.
 
 ## Bias-variance trade-off
 
-This is the central compromise in machine learning.
+- **Bias**: systematic error of a model that is too simple, which leads to underfitting.
+- **Variance**: sensitivity to the training set; the model changes a lot when the data changes, which leads to overfitting.
 
-- High bias leads to underfitting: the model makes systematic errors.
-- High variance leads to overfitting: the model changes a lot when the training set changes.
-
-For squared error, the expected prediction error at a point $x$ can be decomposed as:
+For squared error, the expected error at a point $x$ decomposes as:
 
 $$
 \mathbb{E}\left[(y-\hat{f}(x))^2\right]=\operatorname{Bias}\left[\hat{f}(x)\right]^2+\operatorname{Var}\left[\hat{f}(x)\right]+\sigma^2
 $$
 
-where the expectation is taken over training sets and noise, and $\sigma^2$ is the irreducible noise of the target. Increasing model flexibility usually decreases bias and increases variance. The goal is to find a model with a good balance between the two.
+$\sigma^2$ is the irreducible noise of the target. More flexibility lowers the bias and raises the variance: the best model balances both.
 
-## Example intuition
+## Diagnose
 
-A very deep decision tree might memorize the training set, giving near-perfect training error but poor generalization.
+- **Validation curve**: training and test scores against one hyperparameter (`max_depth`, `C`, `gamma`). A growing gap means overfitting; two low scores mean underfitting.
+- **Learning curve**: training and test scores against the training-set size. It shows whether more data would help.
 
-A very shallow tree may not capture the structure, producing high training and test error.
-
-## In validation curves
-
-We often use validation curves to assess how a hyperparameter such as `max_depth` or `gamma` changes the training and test performance.
-
-- If the gap between training and test error grows too much, overfitting is happening.
-- If both errors stay high, the model may be underfitting.
-
-See [Validation Curves](../08-Model-Evaluation/Validation-Curves.md). To check whether more data would help, use [Learning Curves](../08-Model-Evaluation/Learning-Curves.md).
-
-## Practical rule
-
-- Add regularization or reduce model complexity when overfitting
-- Increase model capacity or improve feature representation when underfitting
-- Use cross-validation to compare models sensibly
-
-## Related pages
-
-- [Train/Test Split](Train-Test-Split.md)
-- [Validation Curves](../08-Model-Evaluation/Validation-Curves.md)
-- [Learning Curves](../08-Model-Evaluation/Learning-Curves.md)
-- [Cross-Validation](../08-Model-Evaluation/Cross-Validation.md)
+Compare models with cross-validation, not with a single split.

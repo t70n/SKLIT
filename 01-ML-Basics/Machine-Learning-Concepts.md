@@ -1,136 +1,71 @@
 # Machine Learning Concepts
 
-[Home](../README.md) / [Machine Learning Basics](README.md)
+Machine learning learns a rule from data in order to make predictions on new data.
 
-## What is machine learning?
+## Data
 
-Machine learning is the process of learning patterns from data so that a model can make predictions on, or extract structure from, new data it has not seen before.
-
-We usually work with:
-
-- `X`: the feature matrix, of shape `(n_samples, n_features)`
-- `y`: the target vector, with one value per sample
-
-## Data matrix interpretation
-
-Each row is a sample (also called an observation or instance). Each column is a feature (also called a variable or predictor).
-
-If there are `n` rows and `m` columns, the data matrix has:
-
-- `n_samples = n`
-- `n_features = m`
-
-## Features, targets, and samples
-
-- A feature is one column or variable describing a sample.
-- The target is the quantity to predict.
-- A sample is one row of the dataset.
-
-Example with the Adult Census dataset:
+- `X`: feature matrix of shape `(n_samples, n_features)`, one row per sample and one column per feature.
+- `y`: target, one value per sample.
 
 ```python
-data = adult_census.drop(columns="class")
 target = adult_census["class"]
+data = adult_census.drop(columns="class")
 ```
 
-A dataset can therefore be seen as:
+## Types of learning
 
-- input features: `X` (here `data`)
-- output target: `y` (here `target`)
+| Type | Target | Goal | Example |
+| --- | --- | --- | --- |
+| Classification | Discrete labels | Predict a class | Income above 50K or not |
+| Regression | Continuous values | Predict a number | House price |
+| Unsupervised | None | Find structure | Clustering, dimensionality reduction, anomaly detection |
 
-## Supervised learning
+## Parameters and hyperparameters
 
-In supervised learning, the target `y` is known for the training samples.
+- **Parameters** are learned by `fit`: coefficients of a linear model, split thresholds of a tree. Fitted attributes end with `_` (`coef_`, `classes_`) and only exist after `fit`.
+- **Hyperparameters** are set before training: `C`, `max_depth`, `n_neighbors`. Read them with `get_params()`, change them with `set_params()`, choose them with cross-validation.
 
-Two main cases:
+## Estimator API
 
-- Classification: `y` contains discrete labels
-- Regression: `y` contains continuous numerical values
-
-Examples:
-
-- predict whether a person earns more than a given income threshold (classification)
-- predict the price of a house (regression)
-- predict the species of an iris flower (classification)
-
-## Unsupervised learning
-
-In unsupervised learning, there is no target `y`.
-
-The objective is to find structure in the data, such as:
-
-- clusters
-- hidden patterns
-- lower-dimensional representations (dimensionality reduction)
-- unusual observations (anomaly detection)
-
-## Parameters versus hyperparameters
-
-- **Parameters** are learned from the data during `fit`, for example the coefficients of a linear model or the split thresholds of a decision tree.
-- **Hyperparameters** are chosen before training and control the learning process, for example `C` in logistic regression, `max_depth` in a decision tree, or `n_neighbors` in k-nearest neighbors.
-
-Hyperparameters are passed to the constructor and can be inspected with `get_params()` and modified with `set_params()`. Their values are usually selected with cross-validation; see [Hyperparameter Tuning](../09-Hyperparameter-Tuning/README.md).
-
-## The scikit-learn estimator API
-
-In scikit-learn, every learning object follows the same interface:
-
-| Method or attribute | Purpose | Available on |
+| Method | Role | Available on |
 | --- | --- | --- |
-| `fit(X, y)` | Learn parameters from the training data | All estimators |
-| `predict(X)` | Predict a label or a value for new samples | Predictors (classifiers, regressors) |
-| `predict_proba(X)` | Estimate class probabilities | Most classifiers |
-| `decision_function(X)` | Return a continuous confidence score | Some classifiers (linear models, SVMs) |
-| `transform(X)` | Convert data into a new representation | Transformers (scalers, encoders) |
-| `fit_transform(X)` | Fit and transform in one step | Transformers |
-| `score(X, y)` | Compute a default metric | Predictors (accuracy for classifiers, R² for regressors) |
+| `fit(X, y)` | Learn from the training data | All estimators |
+| `predict(X)` | Predict labels or values | Classifiers, regressors |
+| `predict_proba(X)` | Class probabilities | Most classifiers |
+| `decision_function(X)` | Continuous score | Linear models, SVMs |
+| `transform(X)` | Change the representation | Transformers (scalers, encoders) |
+| `fit_transform(X)` | `fit` then `transform` | Transformers |
+| `score(X, y)` | Default metric: accuracy for a classifier, R² for a regressor | Classifiers, regressors |
 
-Fitted attributes end with a trailing underscore, such as `coef_`, `classes_`, or `feature_importances_`. They exist only after `fit` has been called.
+```python
+from sklearn.neighbors import KNeighborsClassifier
 
-Examples:
+model = KNeighborsClassifier(n_neighbors=5)
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+model.score(X_test, y_test)
+```
 
-- `KNeighborsClassifier`, `LogisticRegression`: predictors
-- `StandardScaler`, `OneHotEncoder`: transformers
-- `Pipeline`: chains transformers and a final estimator into a single estimator
+A `Pipeline` chains transformers and a final model into a single estimator.
 
-## Training and generalization
+## Generalization
 
-The model must be trained on a training set, then evaluated on data that was not used for training.
+The goal is to predict well on new data, not to memorize the training set. Generalization is measured on data that was not used for training: a test set or, more reliably, cross-validation.
 
-This avoids a misleading evaluation in which the model memorizes the data instead of learning a rule.
+## Workflow
 
-The key quantity is the generalization performance: how well the model predicts on new data. It is estimated with a held-out test set or, more reliably, with cross-validation.
+1. Load and explore the data.
+2. Clean it and separate `X` from `y`.
+3. Split into a training set and a test set.
+4. Build a pipeline: preprocessing and model.
+5. Compare it with a dummy baseline using cross-validation.
+6. Tune the hyperparameters.
+7. Evaluate the final model once on the test set.
 
-## Important caution: class imbalance
-
-If one class is much more frequent than another, accuracy alone can be misleading. A model can look good by always predicting the majority class.
-
-This is why you should inspect the class distribution before modeling:
+## Check the class balance first
 
 ```python
 target.value_counts(normalize=True)
 ```
 
-Compare every model with a dummy baseline; see [DummyClassifier](../07-Models/Baselines/DummyClassifier.md) and [Classification Metrics](../08-Model-Evaluation/Classification-Metrics.md).
-
-## Typical machine learning workflow
-
-1. Load the data ([Pandas](../02-Pandas/README.md))
-2. Explore, clean, and visualize it ([EDA](../03-EDA/README.md), [Visualization](../04-Visualization/README.md))
-3. Split into training and test sets ([Train/Test Split](Train-Test-Split.md))
-4. Build preprocessing and a model inside a pipeline ([Preprocessing](../05-Preprocessing/README.md), [Models](../07-Models/README.md))
-5. Compare with a baseline and evaluate with cross-validation ([Model Evaluation](../08-Model-Evaluation/README.md))
-6. Tune hyperparameters ([Hyperparameter Tuning](../09-Hyperparameter-Tuning/README.md))
-7. Evaluate the final model once on the untouched test set
-8. Iterate if necessary
-
-## Useful reminder
-
-The goal is not to memorize the training set, but to learn a pattern that transfers to new observations.
-
-## Related pages
-
-- [Train/Test Split](Train-Test-Split.md)
-- [Overfitting vs Underfitting](Overfitting-vs-Underfitting.md)
-- [Glossary](../11-Glossary/README.md)
-- [scikit-learn user guide: Getting started](https://scikit-learn.org/stable/getting_started.html)
+With 76% of the samples in one class, always predicting that class already gives 76% accuracy. Every model must be compared with a dummy baseline.

@@ -1,114 +1,81 @@
 # Missing Values
 
-[Home](../README.md) / [Exploratory Data Analysis](README.md)
-
-## Inspect missingness
+## Find them
 
 ```python
-missing = pd.DataFrame({
-    "count": df.isna().sum(),
-    "fraction": df.isna().mean(),
-}).sort_values("fraction", ascending=False)
-print(missing)
-
-rows_with_missing = df[df.isna().any(axis=1)]
+df.isna().sum().sort_values(ascending=False)    # count per column
+df.isna().mean()                                # fraction per column
+df[df.isna().any(axis=1)]                       # rows with at least one missing value
 ```
 
-Missingness can be represented by `NaN`, `None`, empty strings, whitespace, `-999`, `"NA"`, or `"Unknown"`. Only convert sentinel values when the data definition confirms they mean missing.
+Missing values can hide behind codes: `"?"`, `"NA"`, `""`, `-999`, `"Unknown"`. Convert them only when the data documentation says they mean missing:
 
 ```python
-df["income"] = df["income"].replace(
-    [-999, "-999", "NA", ""],
-    pd.NA,
-)
+df = pd.read_csv("data.csv", na_values=["?"])
+df["income"] = df["income"].replace(-999, np.nan)
 ```
 
-## Drop missing values
+## Types of missingness
+
+| Type | Meaning | Consequence |
+| --- | --- | --- |
+| MCAR, missing completely at random | Unrelated to any value | Dropping rows loses data but adds no bias |
+| MAR, missing at random | Explained by observed columns | Imputation from the other columns works |
+| MNAR, missing not at random | Depends on the missing value itself (high incomes not declared) | The data alone cannot fix it; a missingness indicator helps |
+
+## Drop
 
 ```python
-df = df.dropna()                         # any missing cell
-df = df.dropna(subset=["age", "target"])
-df = df.dropna(axis="columns", how="all")
-df = df.dropna(thresh=5)                 # at least 5 non-missing cells
+df.dropna()                                              # rows with any missing value
+df.dropna(subset=["age", "class"])
+df.dropna(axis="columns", thresh=int(0.5 * len(df)))     # keep columns at least half filled
 ```
 
-Dropping rows can change the population and target distribution. Compare before and after counts and class proportions.
+Dropping rows changes the population: compare the target distribution before and after.
 
-## Fill missing values
+## Fill with pandas
 
 ```python
 df["age"] = df["age"].fillna(df["age"].median())
-df["country"] = df["country"].fillna("Unknown")
-df = df.fillna({"age": df["age"].median(), "sex": "Unknown"})
+df["city"] = df["city"].fillna("Unknown")
+df["sensor"] = df["sensor"].ffill()           # ordered measurements only
 ```
 
-Mean, median, mode, a constant category, and model-based imputation make different assumptions. Median is often more robust for skewed numeric variables.
+Fine for exploration. For a model, the statistic must come from the training data only: use an imputer in the pipeline.
 
-## Forward and backward fill
-
-These are appropriate for ordered measurements, not arbitrary tabular rows:
-
-```python
-df["sensor"] = df["sensor"].ffill()
-df["sensor"] = df["sensor"].bfill()
-```
-
-For time series, sort by time and use only information available at the prediction time.
-
-## Leakage-safe imputation
-
-For machine learning, learn imputation statistics on training data only:
+## Impute in a pipeline
 
 ```python
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-numeric_pipeline = make_pipeline(
+numerical_pipeline = make_pipeline(
     SimpleImputer(strategy="median", add_indicator=True),
     StandardScaler(),
 )
 ```
 
-Put the imputer inside the full pipeline passed to cross-validation. Calculating a median from all rows before splitting lets validation data influence training.
-
-`SimpleImputer` supports four strategies:
-
-| `strategy` | Replacement value | Typical use |
+| `strategy` | Fills with | Use |
 | --- | --- | --- |
-| `"mean"` | Column mean | Roughly symmetric numerical features |
-| `"median"` | Column median | Skewed numerical features or features with outliers |
-| `"most_frequent"` | Mode | Categorical features, or discrete numerical features |
-| `"constant"` | `fill_value` | Explicit placeholder such as `"missing"` for categories |
+| `"mean"` | Column mean | Symmetric numerical features |
+| `"median"` | Column median | Skewed features, outliers |
+| `"most_frequent"` | Mode | Categorical or discrete features |
+| `"constant"` | `fill_value` | Explicit category such as `"missing"` |
 
-`KNNImputer` and `IterativeImputer` use the other features to estimate a missing value; they are compared in [MICE and Iterative Imputation](MICE-and-Iterative-Imputation.md).
+Other imputers:
 
-Some estimators handle missing numerical values natively, so an imputer is optional for them: `HistGradientBoostingClassifier`, `HistGradientBoostingRegressor`, and, in recent scikit-learn releases, decision trees and random forests. See [Model Overview](../07-Models/README.md).
+- `KNNImputer(n_neighbors=5)`: mean of the nearest rows; scale the features first.
+- `IterativeImputer`: predicts each column from the others (MICE).
 
-## Missingness indicators
+## Missingness indicator
 
-Missingness itself can carry information. `add_indicator=True` adds binary flags for columns that contained missing values during fitting. You can also create one explicitly:
+`add_indicator=True` adds one binary column per feature that had missing values during `fit`. The fact that a value is missing can be informative:
 
 ```python
-df["income_was_missing"] = df["income"].isna()
+df["income_missing"] = df["income"].isna()
 ```
 
-Do not assume missingness is random. Compare outcomes and other variables between missing and observed groups.
+## Models that accept missing values
 
-## Questions before choosing an action
-
-- Is the value truly missing or a valid category such as `Unknown`?
-- Is the missingness caused by a measurement process?
-- Would the value be available at prediction time?
-- Does dropping rows remove a meaningful subgroup?
-- Should a missingness indicator be retained?
-- Is the operation fitted inside each training fold?
-
-For relationship-aware iterative imputation and multiple imputation, see [MICE and Iterative Imputation](MICE-and-Iterative-Imputation.md).
-
-## Related pages
-
-- [MICE and Iterative Imputation](MICE-and-Iterative-Imputation.md)
-- [Data Cleaning Overview](Data-Cleaning-Overview.md)
-- [Pipeline](../05-Preprocessing/Pipeline.md)
-- [scikit-learn user guide: Imputation of missing values](https://scikit-learn.org/stable/modules/impute.html)
+`HistGradientBoostingClassifier` and `HistGradientBoostingRegressor` handle missing numerical values natively, as do decision trees (scikit-learn 1.3+) and random forests (1.4+). They need no imputer.

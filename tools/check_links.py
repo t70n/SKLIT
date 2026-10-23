@@ -2,12 +2,13 @@
 
 Every relative Markdown link must point to an existing file, and every
 anchor (``page.md#section``) must match a heading of the target page,
-using the GitHub heading-slug rules.
+using the GitHub heading-slug rules. Every page must also appear in the
+mind map of README.md, so that it stays one click away from the home page.
 
 Usage:
     python tools/check_links.py
 
-The script exits with status 1 when at least one broken link is found.
+The script exits with status 1 when at least one problem is found.
 """
 
 from __future__ import annotations
@@ -90,8 +91,28 @@ def anchors_of(path: Path) -> set[str]:
     return anchors
 
 
+def pages_missing_from_map() -> list[str]:
+    """List the pages that are not linked from the mind map of README.md."""
+    readme = ROOT / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    start = text.find('<div class="markmap"')
+    end = text.find("</div>", start)
+    if start < 0 or end < 0:
+        return ["README.md: no mind map (<div class=\"markmap\">) found"]
+    in_map = {
+        (ROOT / target.partition("#")[0]).resolve()
+        for target in LINK_PATTERN.findall(text[start:end])
+        if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target)
+    }
+    return [
+        f"{page.relative_to(ROOT)}: missing from the mind map in README.md"
+        for page in markdown_files()
+        if page != readme and page.resolve() not in in_map
+    ]
+
+
 def check() -> int:
-    errors = []
+    errors = pages_missing_from_map()
     anchor_cache: dict[Path, set[str]] = {}
     for source in markdown_files():
         lines = strip_code(source.read_text(encoding="utf-8"))
@@ -112,7 +133,7 @@ def check() -> int:
                         errors.append(f"{location}: unknown anchor '{target}'")
     for error in errors:
         print(error)
-    print(f"Checked {len(markdown_files())} Markdown files: {len(errors)} broken link(s).")
+    print(f"Checked {len(markdown_files())} Markdown files: {len(errors)} problem(s).")
     return 1 if errors else 0
 
 
