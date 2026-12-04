@@ -6,8 +6,7 @@
 
 My machine learning wiki, built around scikit-learn: from loading a dataset to tuning a model. One notion per page, short explanations and code that runs.
 
-- Interactive mind map: [t70n.github.io/SKLIT](https://t70n.github.io/SKLIT/)
-- On my blogfolio, with the latest updates: [t70n.github.io/blogfolio/machine_learning](https://t70n.github.io/blogfolio/machine_learning/)
+- Online, with an interactive mind map: [t70n.github.io/blogfolio/toolbox/sklit](https://t70n.github.io/blogfolio/toolbox/sklit/), on my blogfolio, which imports this repository and publishes every page
 - Course I followed and highly recommend: [Machine learning in Python with scikit-learn](https://www.fun-mooc.fr/en/courses/machine-learning-python-scikit-learn/) (Inria MOOC)
 
 ## Map

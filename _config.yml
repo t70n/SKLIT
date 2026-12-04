@@ -1,5 +1,7 @@
 # GitHub Pages (Jekyll) configuration.
 # Publish from Settings > Pages > Deploy from a branch > main, folder / (root).
+# SKLIT is published on the blogfolio: this site only redirects each page there
+# (_includes/head-custom.html).
 title: SKLIT
 description: Machine learning wiki built around scikit-learn
 theme: jekyll-theme-primer
